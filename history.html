@@ -1,0 +1,376 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Detection History · RadarNet</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Share+Tech+Mono&family=Exo+2:wght@300;600;800&display=swap" rel="stylesheet">
+<style>
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+  :root {
+    --bg:       #020b10;
+    --panel:    #040f16;
+    --border:   #0d3040;
+    --green:    #00ff88;
+    --yellow:   #ffcc00;
+    --red:      #ff2244;
+    --cyan:     #00e5ff;
+    --text:     #b0d8e8;
+    --text-dim: #3a6878;
+    --font-mono:'Share Tech Mono', monospace;
+    --font-ui:  'Exo 2', sans-serif;
+  }
+
+  html, body {
+    height: 100%;
+    background: var(--bg);
+    color: var(--text);
+    font-family: var(--font-ui);
+  }
+
+  body::after {
+    content: '';
+    position: fixed; inset: 0;
+    background: repeating-linear-gradient(
+      0deg, transparent, transparent 2px,
+      rgba(0,0,0,0.1) 2px, rgba(0,0,0,0.1) 4px
+    );
+    pointer-events: none;
+    z-index: 9999;
+  }
+
+  .app {
+    max-width: 960px;
+    margin: 0 auto;
+    padding: 0 24px;
+    min-height: 100vh;
+    display: grid;
+    grid-template-rows: auto 1fr auto;
+  }
+
+  header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 20px 0 16px;
+    border-bottom: 1px solid var(--border);
+  }
+  .logo { display: flex; align-items: baseline; gap: 12px; }
+  .logo h1 { font-size: 1.6rem; font-weight: 800; color: var(--cyan); text-transform: uppercase; letter-spacing: -0.02em; }
+  .logo span { font-family: var(--font-mono); font-size: 0.7rem; color: var(--text-dim); letter-spacing: 0.2em; }
+  .nav-links a {
+    font-family: var(--font-mono); font-size: 0.75rem; color: var(--text-dim);
+    text-decoration: none; margin-left: 24px; letter-spacing: 0.15em;
+    text-transform: uppercase; transition: color 0.2s;
+  }
+  .nav-links a:hover, .nav-links a.active { color: var(--cyan); }
+
+  main { padding: 32px 0; }
+
+  /* Page header row */
+  .page-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-bottom: 24px;
+  }
+  .page-title {
+    font-size: 1rem;
+    font-weight: 600;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: var(--text);
+  }
+  .page-title small {
+    display: block;
+    font-family: var(--font-mono);
+    font-size: 0.65rem;
+    color: var(--text-dim);
+    margin-top: 2px;
+    letter-spacing: 0.15em;
+    font-weight: 300;
+  }
+
+  .refresh-btn {
+    font-family: var(--font-mono);
+    font-size: 0.72rem;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+    color: var(--cyan);
+    border: 1px solid rgba(0,229,255,0.3);
+    background: rgba(0,229,255,0.05);
+    padding: 8px 16px;
+    border-radius: 4px;
+    cursor: pointer;
+    transition: background 0.2s, border-color 0.2s;
+  }
+  .refresh-btn:hover {
+    background: rgba(0,229,255,0.12);
+    border-color: var(--cyan);
+  }
+  .refresh-btn:disabled { opacity: 0.4; cursor: not-allowed; }
+
+  /* Table */
+  .table-wrap {
+    background: var(--panel);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    overflow: hidden;
+  }
+
+  table {
+    width: 100%;
+    border-collapse: collapse;
+    font-family: var(--font-mono);
+    font-size: 0.8rem;
+  }
+
+  thead th {
+    text-align: left;
+    padding: 14px 18px;
+    font-size: 0.62rem;
+    letter-spacing: 0.2em;
+    text-transform: uppercase;
+    color: var(--text-dim);
+    border-bottom: 1px solid var(--border);
+    background: rgba(0,229,255,0.03);
+  }
+
+  tbody tr {
+    border-bottom: 1px solid rgba(13,48,64,0.5);
+    transition: background 0.15s;
+  }
+  tbody tr:last-child { border-bottom: none; }
+  tbody tr:hover { background: rgba(0,229,255,0.04); }
+
+  td {
+    padding: 13px 18px;
+    color: var(--text);
+  }
+
+  .rank { color: var(--text-dim); font-size: 0.7rem; }
+
+  /* Severity badge */
+  .badge {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 3px 10px;
+    border-radius: 20px;
+    font-size: 0.68rem;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    font-weight: 600;
+  }
+  .badge::before {
+    content: '';
+    width: 6px; height: 6px;
+    border-radius: 50%;
+    background: currentColor;
+    box-shadow: 0 0 5px currentColor;
+  }
+  .badge.safe    { background: rgba(0,255,136,0.1);  color: var(--green);  border: 1px solid rgba(0,255,136,0.2); }
+  .badge.warning { background: rgba(255,204,0,0.1);  color: var(--yellow); border: 1px solid rgba(255,204,0,0.2); }
+  .badge.danger  { background: rgba(255,34,68,0.1);  color: var(--red);    border: 1px solid rgba(255,34,68,0.2); }
+
+  .dist-bar {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+  }
+  .dist-track {
+    flex: 1;
+    height: 4px;
+    background: rgba(255,255,255,0.06);
+    border-radius: 2px;
+    overflow: hidden;
+  }
+  .dist-fill {
+    height: 100%;
+    border-radius: 2px;
+    transition: width 0.4s;
+  }
+  .dist-fill.safe    { background: var(--green); }
+  .dist-fill.warning { background: var(--yellow); }
+  .dist-fill.danger  { background: var(--red); }
+
+  /* Empty / loading state */
+  .state-row td {
+    text-align: center;
+    padding: 48px;
+    color: var(--text-dim);
+    font-size: 0.8rem;
+    letter-spacing: 0.1em;
+  }
+
+  /* Stats summary */
+  .summary {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 12px;
+    margin-bottom: 20px;
+  }
+  .sum-card {
+    background: var(--panel);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 14px 16px;
+  }
+  .sum-label { font-family: var(--font-mono); font-size: 0.6rem; letter-spacing: 0.15em; text-transform: uppercase; color: var(--text-dim); }
+  .sum-value { font-size: 1.4rem; font-weight: 800; margin-top: 4px; }
+  .sum-value.green  { color: var(--green); }
+  .sum-value.yellow { color: var(--yellow); }
+  .sum-value.red    { color: var(--red); }
+  .sum-value.cyan   { color: var(--cyan); }
+
+  footer {
+    border-top: 1px solid var(--border);
+    padding: 14px 0;
+    text-align: center;
+    font-family: var(--font-mono);
+    font-size: 0.65rem;
+    color: var(--text-dim);
+    letter-spacing: 0.1em;
+  }
+
+  @media (max-width: 600px) {
+    .summary { grid-template-columns: repeat(2,1fr); }
+    td, th { padding: 10px 10px; }
+  }
+</style>
+</head>
+<body>
+<div class="app">
+
+  <header>
+    <div class="logo">
+      <h1>RadarNet</h1>
+      <span>v1.0 · ESP8266 360° DETECT</span>
+    </div>
+    <nav class="nav-links">
+      <a href="index.html">RADAR</a>
+      <a href="history.html" class="active">HISTORY</a>
+    </nav>
+  </header>
+
+  <main>
+    <div class="page-header">
+      <div class="page-title">
+        Detection History
+        <small>LAST 10 RECORDS FROM INFLUXDB</small>
+      </div>
+      <button class="refresh-btn" id="refreshBtn" onclick="loadHistory()">↻ Refresh</button>
+    </div>
+
+    <!-- Summary cards -->
+    <div class="summary">
+      <div class="sum-card">
+        <div class="sum-label">Total Records</div>
+        <div class="sum-value cyan" id="sumTotal">—</div>
+      </div>
+      <div class="sum-card">
+        <div class="sum-label">Safe</div>
+        <div class="sum-value green" id="sumSafe">—</div>
+      </div>
+      <div class="sum-card">
+        <div class="sum-label">Warning</div>
+        <div class="sum-value yellow" id="sumWarn">—</div>
+      </div>
+      <div class="sum-card">
+        <div class="sum-label">Danger</div>
+        <div class="sum-value red" id="sumDanger">—</div>
+      </div>
+    </div>
+
+    <!-- Table -->
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr>
+            <th>#</th>
+            <th>Timestamp</th>
+            <th>Angle</th>
+            <th>Distance</th>
+            <th>Severity</th>
+          </tr>
+        </thead>
+        <tbody id="tableBody">
+          <tr class="state-row"><td colspan="5">Loading records…</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </main>
+
+  <footer>RADARNET · 360° ULTRASONIC OBJECT DETECTION · ESP8266 + AWS EC2 + NODE-RED + INFLUXDB</footer>
+</div>
+
+<script>
+const API_URL = 'http://32.197.211.122:1880/history';
+
+async function loadHistory() {
+  const btn  = document.getElementById('refreshBtn');
+  const body = document.getElementById('tableBody');
+  btn.disabled = true;
+  body.innerHTML = '<tr class="state-row"><td colspan="5">Loading…</td></tr>';
+
+  try {
+    const res  = await fetch(API_URL);
+    if (!res.ok) throw new Error('HTTP ' + res.status);
+    const json = await res.json();
+    renderTable(json.records || []);
+  } catch (err) {
+    body.innerHTML = `<tr class="state-row"><td colspan="5">Error: ${err.message}<br><small>Check EC2 server / Node-RED is running</small></td></tr>`;
+    // Demo: render mock data when server unreachable
+    renderTable(mockRecords());
+  } finally {
+    btn.disabled = false;
+  }
+}
+
+function renderTable(records) {
+  const body = document.getElementById('tableBody');
+
+  if (!records.length) {
+    body.innerHTML = '<tr class="state-row"><td colspan="5">No records found.</td></tr>';
+    return;
+  }
+
+  // Summary counts
+  const counts = { safe: 0, warning: 0, danger: 0 };
+  records.forEach(r => { if (counts[r.severity] !== undefined) counts[r.severity]++; });
+  document.getElementById('sumTotal').textContent  = records.length;
+  document.getElementById('sumSafe').textContent   = counts.safe;
+  document.getElementById('sumWarn').textContent   = counts.warning;
+  document.getElementById('sumDanger').textContent = counts.danger;
+
+  body.innerHTML = records.map((r, i) => {
+    const t    = new Date(r.timestamp);
+    const tStr = isNaN(t) ? r.timestamp : t.toLocaleString();
+    const pct  = Math.min((r.distance / 100) * 100, 100).toFixed(0);
+    return `
+      <tr>
+        <td class="rank">${String(i + 1).padStart(2, '0')}</td>
+        <td>${tStr}</td>
+        <td>${r.angle}°</td>
+        <td>
+          <div class="dist-bar">
+            <span style="min-width:46px">${r.distance} cm</span>
+            <div class="dist-track">
+              <div class="dist-fill ${r.severity}" style="width:${pct}%"></div>
+            </div>
+          </div>
+        </td>
+        <td><span class="badge ${r.severity}">${r.severity}</span></td>
+      </tr>`;
+  }).join('');
+}
+
+// Auto-load
+loadHistory();
+// Auto-refresh every 10 s
+setInterval(loadHistory, 10000);
+</script>
+</body>
+</html>

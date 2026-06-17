@@ -1,0 +1,609 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Radar Monitor · 360° Object Detection</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Share+Tech+Mono&family=Exo+2:wght@300;600;800&display=swap" rel="stylesheet">
+<style>
+  /* ── Reset & Base ─────────────────────────────────────── */
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+  :root {
+    --bg:         #020b10;
+    --panel:      #040f16;
+    --border:     #0d3040;
+    --green:      #00ff88;
+    --yellow:     #ffcc00;
+    --red:        #ff2244;
+    --cyan:       #00e5ff;
+    --sweep:      rgba(0,229,255,0.18);
+    --grid:       rgba(0,229,255,0.08);
+    --text:       #b0d8e8;
+    --text-dim:   #3a6878;
+    --font-mono:  'Share Tech Mono', monospace;
+    --font-ui:    'Exo 2', sans-serif;
+  }
+
+  html, body {
+    height: 100%;
+    background: var(--bg);
+    color: var(--text);
+    font-family: var(--font-ui);
+    overflow-x: hidden;
+  }
+
+  /* ── Scanline overlay ──────────────────────────────────── */
+  body::after {
+    content: '';
+    position: fixed; inset: 0;
+    background: repeating-linear-gradient(
+      0deg,
+      transparent,
+      transparent 2px,
+      rgba(0,0,0,0.12) 2px,
+      rgba(0,0,0,0.12) 4px
+    );
+    pointer-events: none;
+    z-index: 9999;
+  }
+
+  /* ── Layout ────────────────────────────────────────────── */
+  .app {
+    display: grid;
+    grid-template-rows: auto 1fr auto;
+    min-height: 100vh;
+    max-width: 1200px;
+    margin: 0 auto;
+    padding: 0 24px;
+  }
+
+  /* ── Header ────────────────────────────────────────────── */
+  header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 20px 0 16px;
+    border-bottom: 1px solid var(--border);
+  }
+  .logo {
+    display: flex;
+    align-items: baseline;
+    gap: 12px;
+  }
+  .logo h1 {
+    font-size: 1.6rem;
+    font-weight: 800;
+    letter-spacing: -0.02em;
+    color: var(--cyan);
+    text-transform: uppercase;
+  }
+  .logo span {
+    font-family: var(--font-mono);
+    font-size: 0.7rem;
+    color: var(--text-dim);
+    letter-spacing: 0.2em;
+  }
+  .nav-links a {
+    font-family: var(--font-mono);
+    font-size: 0.75rem;
+    color: var(--text-dim);
+    text-decoration: none;
+    margin-left: 24px;
+    letter-spacing: 0.15em;
+    text-transform: uppercase;
+    transition: color 0.2s;
+  }
+  .nav-links a:hover, .nav-links a.active { color: var(--cyan); }
+
+  /* ── Main grid ─────────────────────────────────────────── */
+  main {
+    display: grid;
+    grid-template-columns: 1fr 280px;
+    gap: 24px;
+    padding: 24px 0;
+    align-items: start;
+  }
+
+  /* ── Radar canvas section ──────────────────────────────── */
+  .radar-section {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 16px;
+  }
+
+  .radar-wrap {
+    position: relative;
+    width: 100%;
+    max-width: 560px;
+    aspect-ratio: 1;
+  }
+
+  #radarCanvas {
+    width: 100%;
+    height: 100%;
+    display: block;
+    filter: drop-shadow(0 0 24px rgba(0,229,255,0.15));
+  }
+
+  /* ── Status bar ────────────────────────────────────────── */
+  .status-bar {
+    display: flex;
+    gap: 20px;
+    font-family: var(--font-mono);
+    font-size: 0.78rem;
+    flex-wrap: wrap;
+    justify-content: center;
+  }
+  .stat {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 4px;
+  }
+  .stat-label { color: var(--text-dim); letter-spacing: 0.1em; font-size: 0.65rem; text-transform: uppercase; }
+  .stat-value { color: var(--cyan); font-size: 1rem; }
+  .stat-value.safe    { color: var(--green); }
+  .stat-value.warning { color: var(--yellow); }
+  .stat-value.danger  { color: var(--red); animation: blink 0.6s step-end infinite; }
+
+  @keyframes blink {
+    0%, 100% { opacity: 1; }
+    50%       { opacity: 0.25; }
+  }
+
+  /* ── Side panel ────────────────────────────────────────── */
+  .side-panel {
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+  }
+
+  .panel-card {
+    background: var(--panel);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 16px;
+  }
+  .panel-card h3 {
+    font-family: var(--font-mono);
+    font-size: 0.65rem;
+    letter-spacing: 0.2em;
+    text-transform: uppercase;
+    color: var(--text-dim);
+    margin-bottom: 14px;
+    border-bottom: 1px solid var(--border);
+    padding-bottom: 8px;
+  }
+
+  /* Severity legend */
+  .legend-item {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    margin-bottom: 10px;
+    font-size: 0.82rem;
+  }
+  .legend-dot {
+    width: 10px; height: 10px;
+    border-radius: 50%;
+    flex-shrink: 0;
+    box-shadow: 0 0 8px currentColor;
+  }
+  .legend-dot.safe    { background: var(--green);  color: var(--green); }
+  .legend-dot.warning { background: var(--yellow); color: var(--yellow); }
+  .legend-dot.danger  { background: var(--red);    color: var(--red); }
+  .legend-range { margin-left: auto; font-family: var(--font-mono); color: var(--text-dim); font-size: 0.7rem; }
+
+  /* Connection status */
+  .conn-row {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    font-size: 0.8rem;
+    margin-bottom: 8px;
+  }
+  .conn-dot {
+    width: 8px; height: 8px;
+    border-radius: 50%;
+    background: var(--text-dim);
+    transition: background 0.3s;
+  }
+  .conn-dot.connected { background: var(--green); box-shadow: 0 0 6px var(--green); }
+  .conn-dot.error     { background: var(--red);   box-shadow: 0 0 6px var(--red); }
+
+  /* Alert log */
+  #alertLog {
+    max-height: 200px;
+    overflow-y: auto;
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+  }
+  .alert-entry {
+    font-family: var(--font-mono);
+    font-size: 0.68rem;
+    padding: 6px 8px;
+    border-radius: 4px;
+    border-left: 3px solid transparent;
+    background: rgba(255,255,255,0.03);
+    animation: slideIn 0.3s ease;
+  }
+  .alert-entry.safe    { border-color: var(--green);  color: var(--green); }
+  .alert-entry.warning { border-color: var(--yellow); color: var(--yellow); }
+  .alert-entry.danger  { border-color: var(--red);    color: var(--red); }
+
+  @keyframes slideIn {
+    from { opacity: 0; transform: translateX(-8px); }
+    to   { opacity: 1; transform: translateX(0); }
+  }
+
+  /* Footer */
+  footer {
+    border-top: 1px solid var(--border);
+    padding: 14px 0;
+    text-align: center;
+    font-family: var(--font-mono);
+    font-size: 0.65rem;
+    color: var(--text-dim);
+    letter-spacing: 0.1em;
+  }
+
+  /* Responsive */
+  @media (max-width: 720px) {
+    main { grid-template-columns: 1fr; }
+    .side-panel { order: -1; }
+  }
+</style>
+</head>
+<body>
+<div class="app">
+
+  <!-- Header -->
+  <header>
+    <div class="logo">
+      <h1>RadarNet</h1>
+      <span>v1.0 · ESP8266 360° DETECT</span>
+    </div>
+    <nav class="nav-links">
+      <a href="index.html" class="active">RADAR</a>
+      <a href="history.html">HISTORY</a>
+    </nav>
+  </header>
+
+  <!-- Main -->
+  <main>
+
+    <!-- Radar + status -->
+    <div class="radar-section">
+      <div class="radar-wrap">
+        <canvas id="radarCanvas"></canvas>
+      </div>
+
+      <div class="status-bar">
+        <div class="stat">
+          <span class="stat-label">Angle</span>
+          <span class="stat-value" id="statAngle">—°</span>
+        </div>
+        <div class="stat">
+          <span class="stat-label">Distance</span>
+          <span class="stat-value" id="statDist">— cm</span>
+        </div>
+        <div class="stat">
+          <span class="stat-label">Severity</span>
+          <span class="stat-value" id="statSev">—</span>
+        </div>
+        <div class="stat">
+          <span class="stat-label">Last Update</span>
+          <span class="stat-value" id="statTime" style="font-size:0.75rem">—</span>
+        </div>
+      </div>
+    </div>
+
+    <!-- Side panel -->
+    <div class="side-panel">
+
+      <!-- Connection card -->
+      <div class="panel-card">
+        <h3>Connection</h3>
+        <div class="conn-row">
+          <div class="conn-dot" id="connDot"></div>
+          <span id="connLabel">Connecting…</span>
+        </div>
+        <div style="font-family:var(--font-mono);font-size:0.65rem;color:var(--text-dim)">
+          WS: <span id="wsUrl">—</span>
+        </div>
+      </div>
+
+      <!-- Legend card -->
+      <div class="panel-card">
+        <h3>Severity Legend</h3>
+        <div class="legend-item">
+          <div class="legend-dot safe"></div>
+          <span>Safe</span>
+          <span class="legend-range">&gt; 40 cm</span>
+        </div>
+        <div class="legend-item">
+          <div class="legend-dot warning"></div>
+          <span>Warning</span>
+          <span class="legend-range">21–40 cm</span>
+        </div>
+        <div class="legend-item">
+          <div class="legend-dot danger"></div>
+          <span>Danger</span>
+          <span class="legend-range">≤ 20 cm</span>
+        </div>
+      </div>
+
+      <!-- Alert log card -->
+      <div class="panel-card">
+        <h3>Recent Alerts</h3>
+        <div id="alertLog">
+          <div style="color:var(--text-dim);font-family:var(--font-mono);font-size:0.68rem">
+            Awaiting data…
+          </div>
+        </div>
+      </div>
+
+    </div>
+  </main>
+
+  <footer>RADARNET · 360° ULTRASONIC OBJECT DETECTION · ESP8266 + AWS EC2 + NODE-RED + INFLUXDB</footer>
+</div>
+
+<script>
+// ── Config ────────────────────────────────────────────────
+const WS_URL      = 'ws://32.197.211.122:1880/ws/radar';
+const MAX_DIST_CM = 100;   // radar display max (cm)
+const MAX_DOTS    = 120;   // history dots to keep
+
+// ── Canvas setup ──────────────────────────────────────────
+const canvas = document.getElementById('radarCanvas');
+const ctx    = canvas.getContext('2d');
+
+function resize() {
+  const size = canvas.parentElement.clientWidth;
+  canvas.width  = size;
+  canvas.height = size;
+  drawRadar();
+}
+window.addEventListener('resize', resize);
+
+// ── State ─────────────────────────────────────────────────
+let sweepAngle = 0;
+let dots = [];          // { angle, dist, severity, ts }
+let lastData = null;
+
+// ── WebSocket ─────────────────────────────────────────────
+document.getElementById('wsUrl').textContent = WS_URL;
+
+function connectWS() {
+  const ws = new WebSocket(WS_URL);
+
+  ws.onopen = () => {
+    setConn(true);
+  };
+
+  ws.onmessage = (evt) => {
+    try {
+      const raw  = JSON.parse(evt.data);
+      // Node-RED sends the InfluxDB array; handle both object and array
+      const data = Array.isArray(raw) ? raw[0] : raw;
+      // Extract fields (payload shape from Node-RED ws-broadcast)
+      const payload = data[0] || data;
+      const angle    = payload.fields?.angle    ?? payload.angle;
+      const distance = payload.fields?.distance ?? payload.distance;
+      const severity = payload.tags?.severity   ?? payload.severity ?? 'safe';
+      const ts       = payload.timestamp        ?? new Date().toISOString();
+
+      handleData({ angle, distance, severity, timestamp: ts });
+    } catch(e) {
+      console.warn('Parse error', e);
+    }
+  };
+
+  ws.onerror = () => setConn(false);
+  ws.onclose = () => { setConn(false); setTimeout(connectWS, 3000); };
+}
+
+function setConn(ok) {
+  document.getElementById('connDot').className   = 'conn-dot ' + (ok ? 'connected' : 'error');
+  document.getElementById('connLabel').textContent = ok ? 'Connected' : 'Disconnected';
+}
+
+connectWS();
+
+// ── Handle incoming data ───────────────────────────────────
+function handleData(d) {
+  sweepAngle = parseFloat(d.angle);
+  lastData   = d;
+
+  dots.push({ angle: sweepAngle, dist: parseFloat(d.distance), severity: d.severity });
+  if (dots.length > MAX_DOTS) dots.shift();
+
+  updateStats(d);
+  addAlertEntry(d);
+  drawRadar();
+}
+
+// ── Simulation (for demo when WS not connected) ───────────
+let simAngle = 0;
+function simulate() {
+  simAngle = (simAngle + 3) % 180;
+  const dist = 20 + Math.random() * 80;
+  const sev  = dist <= 20 ? 'danger' : dist <= 40 ? 'warning' : 'safe';
+  handleData({ angle: simAngle, distance: Math.round(dist), severity: sev, timestamp: new Date().toISOString() });
+}
+// Uncomment the next line to enable simulation without real hardware:
+// setInterval(simulate, 100);
+
+// ── Update stats ──────────────────────────────────────────
+function updateStats(d) {
+  document.getElementById('statAngle').textContent = d.angle + '°';
+  document.getElementById('statDist').textContent  = d.distance + ' cm';
+  const sevEl = document.getElementById('statSev');
+  sevEl.textContent  = d.severity.toUpperCase();
+  sevEl.className    = 'stat-value ' + d.severity;
+  const t = new Date(d.timestamp);
+  document.getElementById('statTime').textContent =
+    isNaN(t) ? d.timestamp : t.toLocaleTimeString();
+}
+
+// ── Alert log ─────────────────────────────────────────────
+const MAX_LOG = 8;
+function addAlertEntry(d) {
+  const log = document.getElementById('alertLog');
+  // Clear placeholder
+  if (log.querySelector('div[style]')) log.innerHTML = '';
+
+  const entry = document.createElement('div');
+  entry.className = 'alert-entry ' + d.severity;
+  const t = new Date(d.timestamp);
+  const tStr = isNaN(t) ? '' : t.toLocaleTimeString();
+  entry.textContent = `${tStr}  ${d.angle}°  ${d.distance}cm  [${d.severity.toUpperCase()}]`;
+  log.prepend(entry);
+
+  // Trim
+  while (log.children.length > MAX_LOG) log.removeChild(log.lastChild);
+}
+
+// ── Draw radar ────────────────────────────────────────────
+function drawRadar() {
+  const W  = canvas.width;
+  const H  = canvas.height;
+  const cx = W / 2;
+  const cy = H / 2;
+  const R  = Math.min(cx, cy) - 10;
+
+  ctx.clearRect(0, 0, W, H);
+
+  // Background glow
+  const bg = ctx.createRadialGradient(cx, cy, 0, cx, cy, R);
+  bg.addColorStop(0,   'rgba(0,40,60,0.9)');
+  bg.addColorStop(1,   'rgba(2,11,16,0.98)');
+  ctx.fillStyle = bg;
+  ctx.beginPath();
+  ctx.arc(cx, cy, R, 0, Math.PI * 2);
+  ctx.fill();
+
+  // Grid rings
+  ctx.strokeStyle = 'rgba(0,229,255,0.1)';
+  ctx.lineWidth   = 1;
+  [0.25, 0.5, 0.75, 1].forEach(f => {
+    ctx.beginPath();
+    ctx.arc(cx, cy, R * f, 0, Math.PI * 2);
+    ctx.stroke();
+    // Range label
+    const label = Math.round(MAX_DIST_CM * f) + ' cm';
+    ctx.fillStyle = 'rgba(0,229,255,0.3)';
+    ctx.font = `${W * 0.022}px 'Share Tech Mono'`;
+    ctx.fillText(label, cx + 4, cy - R * f + 12);
+  });
+
+  // Spoke lines every 30°
+  ctx.strokeStyle = 'rgba(0,229,255,0.07)';
+  for (let deg = 0; deg < 360; deg += 30) {
+    const rad = (deg - 90) * Math.PI / 180;
+    ctx.beginPath();
+    ctx.moveTo(cx, cy);
+    ctx.lineTo(cx + Math.cos(rad) * R, cy + Math.sin(rad) * R);
+    ctx.stroke();
+    // Degree label
+    const lx = cx + Math.cos(rad) * (R + 14);
+    const ly = cy + Math.sin(rad) * (R + 14);
+    ctx.fillStyle = 'rgba(0,229,255,0.25)';
+    ctx.font = `${W * 0.019}px 'Share Tech Mono'`;
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.fillText(deg + '°', lx, ly);
+  }
+  ctx.textAlign    = 'left';
+  ctx.textBaseline = 'alphabetic';
+
+  // Sweep gradient (fan)
+  const sweepRad = (sweepAngle - 90) * Math.PI / 180;
+  const fanSpan  = Math.PI / 6;   // 30° fan
+  const fan = ctx.createConicalGradient
+    ? null  // fallback below
+    : null;
+
+  // Draw sweep as a filled arc sector
+  for (let i = 20; i >= 0; i--) {
+    const alpha = (i / 20) * 0.18;
+    ctx.beginPath();
+    ctx.moveTo(cx, cy);
+    ctx.arc(cx, cy, R, sweepRad - (fanSpan * i / 20), sweepRad);
+    ctx.closePath();
+    ctx.fillStyle = `rgba(0,229,255,${alpha})`;
+    ctx.fill();
+  }
+
+  // Sweep line
+  ctx.beginPath();
+  ctx.moveTo(cx, cy);
+  ctx.lineTo(
+    cx + Math.cos(sweepRad) * R,
+    cy + Math.sin(sweepRad) * R
+  );
+  ctx.strokeStyle = 'rgba(0,229,255,0.85)';
+  ctx.lineWidth = 2;
+  ctx.shadowColor  = '#00e5ff';
+  ctx.shadowBlur   = 8;
+  ctx.stroke();
+  ctx.shadowBlur = 0;
+
+  // Detection dots (with trail fade)
+  dots.forEach((dot, i) => {
+    const age    = (dots.length - i) / dots.length;
+    const alpha  = Math.max(0.05, 1 - age * 0.85);
+    const dotRad = (sweepAngle - 90) * Math.PI / 180;  // reuse sweep var
+
+    // Convert angle → radians (0° = top)
+    const rad = (dot.angle - 90) * Math.PI / 180;
+    // Map distance to pixel radius
+    const pr  = Math.min(dot.dist / MAX_DIST_CM, 1) * R;
+    const dx  = cx + Math.cos(rad) * pr;
+    const dy  = cy + Math.sin(rad) * pr;
+
+    const color =
+      dot.severity === 'danger'  ? `rgba(255,34,68,${alpha})`  :
+      dot.severity === 'warning' ? `rgba(255,204,0,${alpha})`  :
+                                   `rgba(0,255,136,${alpha})`;
+
+    ctx.beginPath();
+    ctx.arc(dx, dy, 4, 0, Math.PI * 2);
+    ctx.fillStyle = color;
+    if (i === dots.length - 1) {
+      // Latest dot glows
+      ctx.shadowColor = dot.severity === 'danger' ? '#ff2244' :
+                        dot.severity === 'warning' ? '#ffcc00' : '#00ff88';
+      ctx.shadowBlur  = 16;
+    }
+    ctx.fill();
+    ctx.shadowBlur = 0;
+  });
+
+  // Centre dot
+  ctx.beginPath();
+  ctx.arc(cx, cy, 5, 0, Math.PI * 2);
+  ctx.fillStyle = '#00e5ff';
+  ctx.shadowColor = '#00e5ff';
+  ctx.shadowBlur  = 12;
+  ctx.fill();
+  ctx.shadowBlur = 0;
+
+  // Outer ring
+  ctx.beginPath();
+  ctx.arc(cx, cy, R, 0, Math.PI * 2);
+  ctx.strokeStyle = 'rgba(0,229,255,0.35)';
+  ctx.lineWidth   = 2;
+  ctx.stroke();
+}
+
+// Init
+resize();
+</script>
+</body>
+</html>

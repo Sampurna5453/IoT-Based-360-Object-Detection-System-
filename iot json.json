@@ -1,0 +1,348 @@
+[
+    {
+        "id": "0552da364158d2f1",
+        "type": "tab",
+        "label": "Flow 1",
+        "disabled": false,
+        "info": "",
+        "env": []
+    },
+    {
+        "id": "a752170a01a4ac82",
+        "type": "http in",
+        "z": "0552da364158d2f1",
+        "name": "",
+        "url": "/radar-data",
+        "method": "post",
+        "upload": false,
+        "skipBodyParsing": false,
+        "swaggerDoc": "",
+        "x": 300,
+        "y": 280,
+        "wires": [
+            [
+                "538523f5cb9f05f6",
+                "3ae186ce608cc127",
+                "13b9d68fbd1c8c09"
+            ]
+        ]
+    },
+    {
+        "id": "538523f5cb9f05f6",
+        "type": "http response",
+        "z": "0552da364158d2f1",
+        "name": "",
+        "statusCode": "",
+        "headers": {},
+        "x": 490,
+        "y": 340,
+        "wires": []
+    },
+    {
+        "id": "489588c098af2881",
+        "type": "inject",
+        "z": "0552da364158d2f1",
+        "name": "",
+        "props": [
+            {
+                "p": "payload"
+            },
+            {
+                "p": "topic",
+                "vt": "str"
+            }
+        ],
+        "repeat": "0.1",
+        "crontab": "",
+        "once": false,
+        "onceDelay": 0.1,
+        "topic": "",
+        "payload": "",
+        "payloadType": "date",
+        "x": 310,
+        "y": 420,
+        "wires": [
+            [
+                "7f212b7b15705804"
+            ]
+        ]
+    },
+    {
+        "id": "c4fbf6147aa89e4b",
+        "type": "function",
+        "z": "0552da364158d2f1",
+        "name": "function 1",
+        "func": "if (msg.payload && msg.payload.length > 0) {\n    var latest = msg.payload[0];\n    msg.payload = {\n        distance: latest.distance,\n        angle: latest.angle,\n        severity: latest.zone, // Renamed for your HTML\n        timestamp: latest.time\n    };\n    return msg;\n}",
+        "outputs": 1,
+        "timeout": 0,
+        "noerr": 0,
+        "initialize": "",
+        "finalize": "",
+        "libs": [],
+        "x": 320,
+        "y": 580,
+        "wires": [
+            [
+                "f9a1b2012e942bda"
+            ]
+        ]
+    },
+    {
+        "id": "9ceeda0d58f2831f",
+        "type": "http in",
+        "z": "0552da364158d2f1",
+        "name": "",
+        "url": "/history.html",
+        "method": "get",
+        "upload": false,
+        "skipBodyParsing": false,
+        "swaggerDoc": "",
+        "x": 920,
+        "y": 320,
+        "wires": [
+            [
+                "ad3a22e48ee7b205"
+            ]
+        ]
+    },
+    {
+        "id": "ad3a22e48ee7b205",
+        "type": "template",
+        "z": "0552da364158d2f1",
+        "name": "",
+        "field": "payload",
+        "fieldType": "msg",
+        "format": "html",
+        "syntax": "mustache",
+        "template": "<!DOCTYPE html>\n<html lang=\"en\">\n\n<head>\n    <meta charset=\"UTF-8\">\n    <meta name=\"viewport\" content=\"width=device-width, initial-scale=1.0\">\n    <title>Detection History · RadarNet</title>\n    <link rel=\"preconnect\" href=\"https://fonts.googleapis.com\">\n    <link href=\"https://fonts.googleapis.com/css2?family=Share+Tech+Mono&family=Exo+2:wght@300;600;800&display=swap\"\n        rel=\"stylesheet\">\n    <style>\n        *,\n        *::before,\n        *::after {\n            box-sizing: border-box;\n            margin: 0;\n            padding: 0;\n        }\n\n        :root {\n            --bg: #020b10;\n            --panel: #040f16;\n            --border: #0d3040;\n            --green: #00ff88;\n            --yellow: #ffcc00;\n            --red: #ff2244;\n            --cyan: #00e5ff;\n            --text: #b0d8e8;\n            --text-dim: #3a6878;\n            --font-mono: 'Share Tech Mono', monospace;\n            --font-ui: 'Exo 2', sans-serif;\n        }\n\n        html,\n        body {\n            height: 100%;\n            background: var(--bg);\n            color: var(--text);\n            font-family: var(--font-ui);\n        }\n\n        body::after {\n            content: '';\n            position: fixed;\n            inset: 0;\n            background: repeating-linear-gradient(0deg, transparent, transparent 2px,\n                    rgba(0, 0, 0, 0.1) 2px, rgba(0, 0, 0, 0.1) 4px);\n            pointer-events: none;\n            z-index: 9999;\n        }\n\n        .app {\n            max-width: 960px;\n            margin: 0 auto;\n            padding: 0 24px;\n            min-height: 100vh;\n            display: grid;\n            grid-template-rows: auto 1fr auto;\n        }\n\n        header {\n            display: flex;\n            align-items: center;\n            justify-content: space-between;\n            padding: 20px 0 16px;\n            border-bottom: 1px solid var(--border);\n        }\n\n        .logo {\n            display: flex;\n            align-items: baseline;\n            gap: 12px;\n        }\n\n        .logo h1 {\n            font-size: 1.6rem;\n            font-weight: 800;\n            color: var(--cyan);\n            text-transform: uppercase;\n            letter-spacing: -0.02em;\n        }\n\n        .logo span {\n            font-family: var(--font-mono);\n            font-size: 0.7rem;\n            color: var(--text-dim);\n            letter-spacing: 0.2em;\n        }\n\n        .nav-links a {\n            font-family: var(--font-mono);\n            font-size: 0.75rem;\n            color: var(--text-dim);\n            text-decoration: none;\n            margin-left: 24px;\n            letter-spacing: 0.15em;\n            text-transform: uppercase;\n            transition: color 0.2s;\n        }\n\n        .nav-links a:hover,\n        .nav-links a.active {\n            color: var(--cyan);\n        }\n\n        main {\n            padding: 32px 0;\n        }\n\n        /* Page header row */\n        .page-header {\n            display: flex;\n            align-items: center;\n            justify-content: space-between;\n            margin-bottom: 24px;\n        }\n\n        .page-title {\n            font-size: 1rem;\n            font-weight: 600;\n            letter-spacing: 0.08em;\n            text-transform: uppercase;\n            color: var(--text);\n        }\n\n        .page-title small {\n            display: block;\n            font-family: var(--font-mono);\n            font-size: 0.65rem;\n            color: var(--text-dim);\n            margin-top: 2px;\n            letter-spacing: 0.15em;\n            font-weight: 300;\n        }\n\n        .refresh-btn {\n            font-family: var(--font-mono);\n            font-size: 0.72rem;\n            letter-spacing: 0.12em;\n            text-transform: uppercase;\n            color: var(--cyan);\n            border: 1px solid rgba(0, 229, 255, 0.3);\n            background: rgba(0, 229, 255, 0.05);\n            padding: 8px 16px;\n            border-radius: 4px;\n            cursor: pointer;\n            transition: background 0.2s, border-color 0.2s;\n        }\n\n        .refresh-btn:hover {\n            background: rgba(0, 229, 255, 0.12);\n            border-color: var(--cyan);\n        }\n\n        .refresh-btn:disabled {\n            opacity: 0.4;\n            cursor: not-allowed;\n        }\n\n        /* Table */\n        .table-wrap {\n            background: var(--panel);\n            border: 1px solid var(--border);\n            border-radius: 10px;\n            overflow: hidden;\n        }\n\n        table {\n            width: 100%;\n            border-collapse: collapse;\n            font-family: var(--font-mono);\n            font-size: 0.8rem;\n        }\n\n        thead th {\n            text-align: left;\n            padding: 14px 18px;\n            font-size: 0.62rem;\n            letter-spacing: 0.2em;\n            text-transform: uppercase;\n            color: var(--text-dim);\n            border-bottom: 1px solid var(--border);\n            background: rgba(0, 229, 255, 0.03);\n        }\n\n        tbody tr {\n            border-bottom: 1px solid rgba(13, 48, 64, 0.5);\n            transition: background 0.15s;\n        }\n\n        tbody tr:last-child {\n            border-bottom: none;\n        }\n\n        tbody tr:hover {\n            background: rgba(0, 229, 255, 0.04);\n        }\n\n        td {\n            padding: 13px 18px;\n            color: var(--text);\n        }\n\n        .rank {\n            color: var(--text-dim);\n            font-size: 0.7rem;\n        }\n\n        /* Severity badge */\n        .badge {\n            display: inline-flex;\n            align-items: center;\n            gap: 6px;\n            padding: 3px 10px;\n            border-radius: 20px;\n            font-size: 0.68rem;\n            letter-spacing: 0.1em;\n            text-transform: uppercase;\n            font-weight: 600;\n        }\n\n        .badge::before {\n            content: '';\n            width: 6px;\n            height: 6px;\n            border-radius: 50%;\n            background: currentColor;\n            box-shadow: 0 0 5px currentColor;\n        }\n\n        .badge.safe {\n            background: rgba(0, 255, 136, 0.1);\n            color: var(--green);\n            border: 1px solid rgba(0, 255, 136, 0.2);\n        }\n\n        .badge.warning {\n            background: rgba(255, 204, 0, 0.1);\n            color: var(--yellow);\n            border: 1px solid rgba(255, 204, 0, 0.2);\n        }\n\n        .badge.danger {\n            background: rgba(255, 34, 68, 0.1);\n            color: var(--red);\n            border: 1px solid rgba(255, 34, 68, 0.2);\n        }\n\n        .dist-bar {\n            display: flex;\n            align-items: center;\n            gap: 10px;\n        }\n\n        .dist-track {\n            flex: 1;\n            height: 4px;\n            background: rgba(255, 255, 255, 0.06);\n            border-radius: 2px;\n            overflow: hidden;\n        }\n\n        .dist-fill {\n            height: 100%;\n            border-radius: 2px;\n            transition: width 0.4s;\n        }\n\n        .dist-fill.safe {\n            background: var(--green);\n        }\n\n        .dist-fill.warning {\n            background: var(--yellow);\n        }\n\n        .dist-fill.danger {\n            background: var(--red);\n        }\n\n        /* Empty / loading state */\n        .state-row td {\n            text-align: center;\n            padding: 48px;\n            color: var(--text-dim);\n            font-size: 0.8rem;\n            letter-spacing: 0.1em;\n        }\n\n        /* Stats summary */\n        .summary {\n            display: grid;\n            grid-template-columns: repeat(4, 1fr);\n            gap: 12px;\n            margin-bottom: 20px;\n        }\n\n        .sum-card {\n            background: var(--panel);\n            border: 1px solid var(--border);\n            border-radius: 8px;\n            padding: 14px 16px;\n        }\n\n        .sum-label {\n            font-family: var(--font-mono);\n            font-size: 0.6rem;\n            letter-spacing: 0.15em;\n            text-transform: uppercase;\n            color: var(--text-dim);\n        }\n\n        .sum-value {\n            font-size: 1.4rem;\n            font-weight: 800;\n            margin-top: 4px;\n        }\n\n        .sum-value.green {\n            color: var(--green);\n        }\n\n        .sum-value.yellow {\n            color: var(--yellow);\n        }\n\n        .sum-value.red {\n            color: var(--red);\n        }\n\n        .sum-value.cyan {\n            color: var(--cyan);\n        }\n\n        footer {\n            border-top: 1px solid var(--border);\n            padding: 14px 0;\n            text-align: center;\n            font-family: var(--font-mono);\n            font-size: 0.65rem;\n            color: var(--text-dim);\n            letter-spacing: 0.1em;\n        }\n\n        @media (max-width: 600px) {\n            .summary {\n                grid-template-columns: repeat(2, 1fr);\n            }\n\n            td,\n            th {\n                padding: 10px 10px;\n            }\n        }\n    </style>\n</head>\n\n<body>\n    <div class=\"app\">\n\n        <header>\n            <div class=\"logo\">\n                <h1>RadarNet</h1>\n                <span>v1.0 · ESP8266 360° DETECT</span>\n            </div>\n            <nav class=\"nav-links\">\n                <a href=\"index.html\">RADAR</a>\n                <a href=\"history.html\" class=\"active\">HISTORY</a>\n            </nav>\n        </header>\n\n        <main>\n            <div class=\"page-header\">\n                <div class=\"page-title\">\n                    Detection History\n                    <small>LAST 10 RECORDS FROM INFLUXDB</small>\n                </div>\n                <button class=\"refresh-btn\" id=\"refreshBtn\" onclick=\"loadHistory()\">↻ Refresh</button>\n            </div>\n\n            <!-- Summary cards -->\n            <div class=\"summary\">\n                <div class=\"sum-card\">\n                    <div class=\"sum-label\">Total Records</div>\n                    <div class=\"sum-value cyan\" id=\"sumTotal\">—</div>\n                </div>\n                <div class=\"sum-card\">\n                    <div class=\"sum-label\">Safe</div>\n                    <div class=\"sum-value green\" id=\"sumSafe\">—</div>\n                </div>\n                <div class=\"sum-card\">\n                    <div class=\"sum-label\">Warning</div>\n                    <div class=\"sum-value yellow\" id=\"sumWarn\">—</div>\n                </div>\n                <div class=\"sum-card\">\n                    <div class=\"sum-label\">Danger</div>\n                    <div class=\"sum-value red\" id=\"sumDanger\">—</div>\n                </div>\n            </div>\n\n            <!-- Table -->\n            <div class=\"table-wrap\">\n                <table>\n                    <thead>\n                        <tr>\n                            <th>#</th>\n                            <th>Timestamp</th>\n                            <th>Angle</th>\n                            <th>Distance</th>\n                            <th>Severity</th>\n                        </tr>\n                    </thead>\n                    <tbody id=\"tableBody\">\n                        <tr class=\"state-row\">\n                            <td colspan=\"5\">Loading records…</td>\n                        </tr>\n                    </tbody>\n                </table>\n            </div>\n        </main>\n\n        <footer>RADARNET · 360° ULTRASONIC OBJECT DETECTION · ESP8266 + AWS EC2 + NODE-RED + INFLUXDB</footer>\n    </div>\n\n    <script>\n        const API_URL = 'http://54.227.3.139:1880/history';\n\nasync function loadHistory() {\n  const btn  = document.getElementById('refreshBtn');\n  const body = document.getElementById('tableBody');\n  btn.disabled = true;\n  body.innerHTML = '<tr class=\"state-row\"><td colspan=\"5\">Loading…</td></tr>';\n\n  try {\n    const res  = await fetch(API_URL);\n    if (!res.ok) throw new Error('HTTP ' + res.status);\n    const json = await res.json();\n    renderTable(json.records || []);\n  } catch (err) {\n    body.innerHTML = `<tr class=\"state-row\"><td colspan=\"5\">Error: ${err.message}<br><small>Check EC2 server / Node-RED is running</small></td></tr>`;\n    // Demo: render mock data when server unreachable\n    renderTable(mockRecords());\n  } finally {\n    btn.disabled = false;\n  }\n}\n\nfunction renderTable(records) {\n  const body = document.getElementById('tableBody');\n\n  if (!records.length) {\n    body.innerHTML = '<tr class=\"state-row\"><td colspan=\"5\">No records found.</td></tr>';\n    return;\n  }\n\n  // Summary counts\n  const counts = { safe: 0, warning: 0, danger: 0 };\n  records.forEach(r => { if (counts[r.severity] !== undefined) counts[r.severity]++; });\n  document.getElementById('sumTotal').textContent  = records.length;\n  document.getElementById('sumSafe').textContent   = counts.safe;\n  document.getElementById('sumWarn').textContent   = counts.warning;\n  document.getElementById('sumDanger').textContent = counts.danger;\n\n  body.innerHTML = records.map((r, i) => {\n    const t    = new Date(r.timestamp);\n    const tStr = isNaN(t) ? r.timestamp : t.toLocaleString();\n    const pct  = Math.min((r.distance / 100) * 100, 100).toFixed(0);\n    return `\n      <tr>\n        <td class=\"rank\">${String(i + 1).padStart(2, '0')}</td>\n        <td>${tStr}</td>\n        <td>${r.angle}°</td>\n        <td>\n          <div class=\"dist-bar\">\n            <span style=\"min-width:46px\">${r.distance} cm</span>\n            <div class=\"dist-track\">\n              <div class=\"dist-fill ${r.severity}\" style=\"width:${pct}%\"></div>\n            </div>\n          </div>\n        </td>\n        <td><span class=\"badge ${r.severity}\">${r.severity}</span></td>\n      </tr>`;\n  }).join('');\n}\n\n// Auto-load\nloadHistory();\n// Auto-refresh every 10 s\nsetInterval(loadHistory, 10000);\n    </script>\n</body>\n\n</html>",
+        "output": "str",
+        "x": 1040,
+        "y": 380,
+        "wires": [
+            [
+                "6b3f9b339dd4823d"
+            ]
+        ]
+    },
+    {
+        "id": "6b3f9b339dd4823d",
+        "type": "http response",
+        "z": "0552da364158d2f1",
+        "name": "",
+        "statusCode": "",
+        "headers": {},
+        "x": 1190,
+        "y": 320,
+        "wires": []
+    },
+    {
+        "id": "c41236a24068d17e",
+        "type": "http in",
+        "z": "0552da364158d2f1",
+        "name": "",
+        "url": "/history",
+        "method": "get",
+        "upload": false,
+        "skipBodyParsing": false,
+        "swaggerDoc": "",
+        "x": 870,
+        "y": 500,
+        "wires": [
+            [
+                "c5b3ef2ce57ef889"
+            ]
+        ]
+    },
+    {
+        "id": "7a7d9131ac047e6a",
+        "type": "function",
+        "z": "0552da364158d2f1",
+        "name": "function 2",
+        "func": "// Format the data exactly how history.html expects it\nvar formattedRecords = msg.payload.map(function (row) {\n    return {\n        timestamp: row.time,\n        angle: row.angle,\n        distance: row.distance,\n        severity: row.zone\n    };\n});\nmsg.payload = { records: formattedRecords };\nreturn msg;",
+        "outputs": 1,
+        "timeout": 0,
+        "noerr": 0,
+        "initialize": "",
+        "finalize": "",
+        "libs": [],
+        "x": 940,
+        "y": 600,
+        "wires": [
+            [
+                "790940700329039f"
+            ]
+        ]
+    },
+    {
+        "id": "790940700329039f",
+        "type": "http response",
+        "z": "0552da364158d2f1",
+        "name": "",
+        "statusCode": "",
+        "headers": {},
+        "x": 1170,
+        "y": 600,
+        "wires": []
+    },
+    {
+        "id": "c6d25dc8cee4be40",
+        "type": "template",
+        "z": "0552da364158d2f1",
+        "name": "",
+        "field": "payload",
+        "fieldType": "msg",
+        "format": "html",
+        "syntax": "plain",
+        "template": "<!DOCTYPE html>\n<html lang=\"en\">\n\n<head>\n    <meta charset=\"UTF-8\">\n    <meta name=\"viewport\" content=\"width=device-width, initial-scale=1.0\">\n    <title>Radar Monitor · 360° Object Detection</title>\n    <link rel=\"preconnect\" href=\"https://fonts.googleapis.com\">\n    <link href=\"https://fonts.googleapis.com/css2?family=Share+Tech+Mono&family=Exo+2:wght@300;600;800&display=swap\"\n        rel=\"stylesheet\">\n    <style>\n        /* ── Reset & Base ─────────────────────────────────────── */\n        *,\n        *::before,\n        *::after {\n            box-sizing: border-box;\n            margin: 0;\n            padding: 0;\n        }\n\n        :root {\n            --bg: #020b10;\n            --panel: #040f16;\n            --border: #0d3040;\n            --green: #00ff88;\n            --yellow: #ffcc00;\n            --red: #ff2244;\n            --cyan: #00e5ff;\n            --sweep: rgba(0, 229, 255, 0.18);\n            --grid: rgba(0, 229, 255, 0.08);\n            --text: #b0d8e8;\n            --text-dim: #3a6878;\n            --font-mono: 'Share Tech Mono', monospace;\n            --font-ui: 'Exo 2', sans-serif;\n        }\n\n        html,\n        body {\n            height: 100%;\n            background: var(--bg);\n            color: var(--text);\n            font-family: var(--font-ui);\n            overflow-x: hidden;\n        }\n\n        /* ── Scanline overlay ──────────────────────────────────── */\n        body::after {\n            content: '';\n            position: fixed;\n            inset: 0;\n            background: repeating-linear-gradient(0deg,\n                    transparent,\n                    transparent 2px,\n                    rgba(0, 0, 0, 0.12) 2px,\n                    rgba(0, 0, 0, 0.12) 4px);\n            pointer-events: none;\n            z-index: 9999;\n        }\n\n        /* ── Layout ────────────────────────────────────────────── */\n        .app {\n            display: grid;\n            grid-template-rows: auto 1fr auto;\n            min-height: 100vh;\n            max-width: 1200px;\n            margin: 0 auto;\n            padding: 0 24px;\n        }\n\n        /* ── Header ────────────────────────────────────────────── */\n        header {\n            display: flex;\n            align-items: center;\n            justify-content: space-between;\n            padding: 20px 0 16px;\n            border-bottom: 1px solid var(--border);\n        }\n\n        .logo {\n            display: flex;\n            align-items: baseline;\n            gap: 12px;\n        }\n\n        .logo h1 {\n            font-size: 1.6rem;\n            font-weight: 800;\n            letter-spacing: -0.02em;\n            color: var(--cyan);\n            text-transform: uppercase;\n        }\n\n        .logo span {\n            font-family: var(--font-mono);\n            font-size: 0.7rem;\n            color: var(--text-dim);\n            letter-spacing: 0.2em;\n        }\n\n        .nav-links a {\n            font-family: var(--font-mono);\n            font-size: 0.75rem;\n            color: var(--text-dim);\n            text-decoration: none;\n            margin-left: 24px;\n            letter-spacing: 0.15em;\n            text-transform: uppercase;\n            transition: color 0.2s;\n        }\n\n        .nav-links a:hover,\n        .nav-links a.active {\n            color: var(--cyan);\n        }\n\n        /* ── Main grid ─────────────────────────────────────────── */\n        main {\n            display: grid;\n            grid-template-columns: 1fr 280px;\n            gap: 24px;\n            padding: 24px 0;\n            align-items: start;\n        }\n\n        /* ── Radar canvas section ──────────────────────────────── */\n        .radar-section {\n            display: flex;\n            flex-direction: column;\n            align-items: center;\n            gap: 16px;\n        }\n\n        .radar-wrap {\n            position: relative;\n            width: 100%;\n            max-width: 560px;\n            aspect-ratio: 1;\n        }\n\n        #radarCanvas {\n            width: 100%;\n            height: 100%;\n            display: block;\n            filter: drop-shadow(0 0 24px rgba(0, 229, 255, 0.15));\n        }\n\n        /* ── Status bar ────────────────────────────────────────── */\n        .status-bar {\n            display: flex;\n            gap: 20px;\n            font-family: var(--font-mono);\n            font-size: 0.78rem;\n            flex-wrap: wrap;\n            justify-content: center;\n        }\n\n        .stat {\n            display: flex;\n            flex-direction: column;\n            align-items: center;\n            gap: 4px;\n        }\n\n        .stat-label {\n            color: var(--text-dim);\n            letter-spacing: 0.1em;\n            font-size: 0.65rem;\n            text-transform: uppercase;\n        }\n\n        .stat-value {\n            color: var(--cyan);\n            font-size: 1rem;\n        }\n\n        .stat-value.safe {\n            color: var(--green);\n        }\n\n        .stat-value.warning {\n            color: var(--yellow);\n        }\n\n        .stat-value.danger {\n            color: var(--red);\n            animation: blink 0.6s step-end infinite;\n        }\n\n        @keyframes blink {\n\n            0%,\n            100% {\n                opacity: 1;\n            }\n\n            50% {\n                opacity: 0.25;\n            }\n        }\n\n        /* ── Side panel ────────────────────────────────────────── */\n        .side-panel {\n            display: flex;\n            flex-direction: column;\n            gap: 16px;\n        }\n\n        .panel-card {\n            background: var(--panel);\n            border: 1px solid var(--border);\n            border-radius: 8px;\n            padding: 16px;\n        }\n\n        .panel-card h3 {\n            font-family: var(--font-mono);\n            font-size: 0.65rem;\n            letter-spacing: 0.2em;\n            text-transform: uppercase;\n            color: var(--text-dim);\n            margin-bottom: 14px;\n            border-bottom: 1px solid var(--border);\n            padding-bottom: 8px;\n        }\n\n        /* Severity legend */\n        .legend-item {\n            display: flex;\n            align-items: center;\n            gap: 10px;\n            margin-bottom: 10px;\n            font-size: 0.82rem;\n        }\n\n        .legend-dot {\n            width: 10px;\n            height: 10px;\n            border-radius: 50%;\n            flex-shrink: 0;\n            box-shadow: 0 0 8px currentColor;\n        }\n\n        .legend-dot.safe {\n            background: var(--green);\n            color: var(--green);\n        }\n\n        .legend-dot.warning {\n            background: var(--yellow);\n            color: var(--yellow);\n        }\n\n        .legend-dot.danger {\n            background: var(--red);\n            color: var(--red);\n        }\n\n        .legend-range {\n            margin-left: auto;\n            font-family: var(--font-mono);\n            color: var(--text-dim);\n            font-size: 0.7rem;\n        }\n\n        /* Connection status */\n        .conn-row {\n            display: flex;\n            align-items: center;\n            gap: 8px;\n            font-size: 0.8rem;\n            margin-bottom: 8px;\n        }\n\n        .conn-dot {\n            width: 8px;\n            height: 8px;\n            border-radius: 50%;\n            background: var(--text-dim);\n            transition: background 0.3s;\n        }\n\n        .conn-dot.connected {\n            background: var(--green);\n            box-shadow: 0 0 6px var(--green);\n        }\n\n        .conn-dot.error {\n            background: var(--red);\n            box-shadow: 0 0 6px var(--red);\n        }\n\n        /* Alert log */\n        #alertLog {\n            max-height: 200px;\n            overflow-y: auto;\n            display: flex;\n            flex-direction: column;\n            gap: 6px;\n        }\n\n        .alert-entry {\n            font-family: var(--font-mono);\n            font-size: 0.68rem;\n            padding: 6px 8px;\n            border-radius: 4px;\n            border-left: 3px solid transparent;\n            background: rgba(255, 255, 255, 0.03);\n            animation: slideIn 0.3s ease;\n        }\n\n        .alert-entry.safe {\n            border-color: var(--green);\n            color: var(--green);\n        }\n\n        .alert-entry.warning {\n            border-color: var(--yellow);\n            color: var(--yellow);\n        }\n\n        .alert-entry.danger {\n            border-color: var(--red);\n            color: var(--red);\n        }\n\n        @keyframes slideIn {\n            from {\n                opacity: 0;\n                transform: translateX(-8px);\n            }\n\n            to {\n                opacity: 1;\n                transform: translateX(0);\n            }\n        }\n\n        /* Footer */\n        footer {\n            border-top: 1px solid var(--border);\n            padding: 14px 0;\n            text-align: center;\n            font-family: var(--font-mono);\n            font-size: 0.65rem;\n            color: var(--text-dim);\n            letter-spacing: 0.1em;\n        }\n\n        /* Responsive */\n        @media (max-width: 720px) {\n            main {\n                grid-template-columns: 1fr;\n            }\n\n            .side-panel {\n                order: -1;\n            }\n        }\n    </style>\n</head>\n\n<body>\n    <div class=\"app\">\n\n        <!-- Header -->\n        <header>\n            <div class=\"logo\">\n                <h1>RadarNet</h1>\n                <span>v1.0 · ESP8266 360° DETECT</span>\n            </div>\n            <nav class=\"nav-links\">\n                <a href=\"index.html\" class=\"active\">RADAR</a>\n                <a href=\"history.html\">HISTORY</a>\n            </nav>\n        </header>\n\n        <!-- Main -->\n        <main>\n\n            <!-- Radar + status -->\n            <div class=\"radar-section\">\n                <div class=\"radar-wrap\">\n                    <canvas id=\"radarCanvas\"></canvas>\n                </div>\n\n                <div class=\"status-bar\">\n                    <div class=\"stat\">\n                        <span class=\"stat-label\">Angle</span>\n                        <span class=\"stat-value\" id=\"statAngle\">—°</span>\n                    </div>\n                    <div class=\"stat\">\n                        <span class=\"stat-label\">Distance</span>\n                        <span class=\"stat-value\" id=\"statDist\">— cm</span>\n                    </div>\n                    <div class=\"stat\">\n                        <span class=\"stat-label\">Severity</span>\n                        <span class=\"stat-value\" id=\"statSev\">—</span>\n                    </div>\n                    <div class=\"stat\">\n                        <span class=\"stat-label\">Last Update</span>\n                        <span class=\"stat-value\" id=\"statTime\" style=\"font-size:0.75rem\">—</span>\n                    </div>\n                </div>\n            </div>\n\n            <!-- Side panel -->\n            <div class=\"side-panel\">\n\n                <!-- Connection card -->\n                <div class=\"panel-card\">\n                    <h3>Connection</h3>\n                    <div class=\"conn-row\">\n                        <div class=\"conn-dot\" id=\"connDot\"></div>\n                        <span id=\"connLabel\">Connecting…</span>\n                    </div>\n                    <div style=\"font-family:var(--font-mono);font-size:0.65rem;color:var(--text-dim)\">\n                        WS: <span id=\"wsUrl\">—</span>\n                    </div>\n                </div>\n\n                <!-- Legend card -->\n                <div class=\"panel-card\">\n                    <h3>Severity Legend</h3>\n                    <div class=\"legend-item\">\n                        <div class=\"legend-dot safe\"></div>\n                        <span>Safe</span>\n                        <span class=\"legend-range\">&gt; 40 cm</span>\n                    </div>\n                    <div class=\"legend-item\">\n                        <div class=\"legend-dot warning\"></div>\n                        <span>Warning</span>\n                        <span class=\"legend-range\">21–40 cm</span>\n                    </div>\n                    <div class=\"legend-item\">\n                        <div class=\"legend-dot danger\"></div>\n                        <span>Danger</span>\n                        <span class=\"legend-range\">≤ 20 cm</span>\n                    </div>\n                </div>\n\n                <!-- Alert log card -->\n                <div class=\"panel-card\">\n                    <h3>Recent Alerts</h3>\n                    <div id=\"alertLog\">\n                        <div style=\"color:var(--text-dim);font-family:var(--font-mono);font-size:0.68rem\">\n                            Awaiting data…\n                        </div>\n                    </div>\n                </div>\n\n            </div>\n        </main>\n\n        <footer>RADARNET · 360° ULTRASONIC OBJECT DETECTION · ESP8266 + AWS EC2 + NODE-RED + INFLUXDB</footer>\n    </div>\n\n    <script>\n        // ── Config ────────────────────────────────────────────────\nconst WS_URL      = 'ws://54.227.3.139:1880/ws/radar';\nconst MAX_DIST_CM = 100;   // radar display max (cm)\nconst MAX_DOTS    = 120;   // history dots to keep\n\n// ── Canvas setup ──────────────────────────────────────────\nconst canvas = document.getElementById('radarCanvas');\nconst ctx    = canvas.getContext('2d');\n\nfunction resize() {\n  const size = canvas.parentElement.clientWidth;\n  canvas.width  = size;\n  canvas.height = size;\n  drawRadar();\n}\nwindow.addEventListener('resize', resize);\n\n// ── State ─────────────────────────────────────────────────\nlet sweepAngle = 0;\nlet dots = [];          // { angle, dist, severity, ts }\nlet lastData = null;\n\n// ── WebSocket ─────────────────────────────────────────────\ndocument.getElementById('wsUrl').textContent = WS_URL;\n\nfunction connectWS() {\n  const ws = new WebSocket(WS_URL);\n\n  ws.onopen = () => {\n    setConn(true);\n  };\n\n  ws.onmessage = (evt) => {\n    try {\n      const raw  = JSON.parse(evt.data);\n      // Node-RED sends the InfluxDB array; handle both object and array\n      const data = Array.isArray(raw) ? raw[0] : raw;\n      // Extract fields (payload shape from Node-RED ws-broadcast)\n      const payload = data[0] || data;\n      const angle    = payload.fields?.angle    ?? payload.angle;\n      const distance = payload.fields?.distance ?? payload.distance;\n      const severity = payload.tags?.severity   ?? payload.severity ?? 'safe';\n      const ts       = payload.timestamp        ?? new Date().toISOString();\n\n      handleData({ angle, distance, severity, timestamp: ts });\n    } catch(e) {\n      console.warn('Parse error', e);\n    }\n  };\n\n  ws.onerror = () => setConn(false);\n  ws.onclose = () => { setConn(false); setTimeout(connectWS, 3000); };\n}\n\nfunction setConn(ok) {\n  document.getElementById('connDot').className   = 'conn-dot ' + (ok ? 'connected' : 'error');\n  document.getElementById('connLabel').textContent = ok ? 'Connected' : 'Disconnected';\n}\n\nconnectWS();\n\n// ── Handle incoming data ───────────────────────────────────\nfunction handleData(d) {\n  sweepAngle = parseFloat(d.angle);\n  lastData   = d;\n\n  dots.push({ angle: sweepAngle, dist: parseFloat(d.distance), severity: d.severity });\n  if (dots.length > MAX_DOTS) dots.shift();\n\n  updateStats(d);\n  addAlertEntry(d);\n  drawRadar();\n}\n\n// ── Simulation (for demo when WS not connected) ───────────\nlet simAngle = 0;\nfunction simulate() {\n  simAngle = (simAngle + 3) % 180;\n  const dist = 20 + Math.random() * 80;\n  const sev  = dist <= 20 ? 'danger' : dist <= 40 ? 'warning' : 'safe';\n  handleData({ angle: simAngle, distance: Math.round(dist), severity: sev, timestamp: new Date().toISOString() });\n}\n// Uncomment the next line to enable simulation without real hardware:\n// setInterval(simulate, 100);\n\n// ── Update stats ──────────────────────────────────────────\nfunction updateStats(d) {\n  document.getElementById('statAngle').textContent = d.angle + '°';\n  document.getElementById('statDist').textContent  = d.distance + ' cm';\n  const sevEl = document.getElementById('statSev');\n  sevEl.textContent  = d.severity.toUpperCase();\n  sevEl.className    = 'stat-value ' + d.severity;\n  const t = new Date(d.timestamp);\n  document.getElementById('statTime').textContent =\n    isNaN(t) ? d.timestamp : t.toLocaleTimeString();\n}\n\n// ── Alert log ─────────────────────────────────────────────\nconst MAX_LOG = 8;\nfunction addAlertEntry(d) {\n  const log = document.getElementById('alertLog');\n  // Clear placeholder\n  if (log.querySelector('div[style]')) log.innerHTML = '';\n\n  const entry = document.createElement('div');\n  entry.className = 'alert-entry ' + d.severity;\n  const t = new Date(d.timestamp);\n  const tStr = isNaN(t) ? '' : t.toLocaleTimeString();\n  entry.textContent = `${tStr}  ${d.angle}°  ${d.distance}cm  [${d.severity.toUpperCase()}]`;\n  log.prepend(entry);\n\n  // Trim\n  while (log.children.length > MAX_LOG) log.removeChild(log.lastChild);\n}\n\n// ── Draw radar ────────────────────────────────────────────\nfunction drawRadar() {\n  const W  = canvas.width;\n  const H  = canvas.height;\n  const cx = W / 2;\n  const cy = H / 2;\n  const R  = Math.min(cx, cy) - 10;\n\n  ctx.clearRect(0, 0, W, H);\n\n  // Background glow\n  const bg = ctx.createRadialGradient(cx, cy, 0, cx, cy, R);\n  bg.addColorStop(0,   'rgba(0,40,60,0.9)');\n  bg.addColorStop(1,   'rgba(2,11,16,0.98)');\n  ctx.fillStyle = bg;\n  ctx.beginPath();\n  ctx.arc(cx, cy, R, 0, Math.PI * 2);\n  ctx.fill();\n\n  // Grid rings\n  ctx.strokeStyle = 'rgba(0,229,255,0.1)';\n  ctx.lineWidth   = 1;\n  [0.25, 0.5, 0.75, 1].forEach(f => {\n    ctx.beginPath();\n    ctx.arc(cx, cy, R * f, 0, Math.PI * 2);\n    ctx.stroke();\n    // Range label\n    const label = Math.round(MAX_DIST_CM * f) + ' cm';\n    ctx.fillStyle = 'rgba(0,229,255,0.3)';\n    ctx.font = `${W * 0.022}px 'Share Tech Mono'`;\n    ctx.fillText(label, cx + 4, cy - R * f + 12);\n  });\n\n  // Spoke lines every 30°\n  ctx.strokeStyle = 'rgba(0,229,255,0.07)';\n  for (let deg = 0; deg < 360; deg += 30) {\n    const rad = (deg - 90) * Math.PI / 180;\n    ctx.beginPath();\n    ctx.moveTo(cx, cy);\n    ctx.lineTo(cx + Math.cos(rad) * R, cy + Math.sin(rad) * R);\n    ctx.stroke();\n    // Degree label\n    const lx = cx + Math.cos(rad) * (R + 14);\n    const ly = cy + Math.sin(rad) * (R + 14);\n    ctx.fillStyle = 'rgba(0,229,255,0.25)';\n    ctx.font = `${W * 0.019}px 'Share Tech Mono'`;\n    ctx.textAlign = 'center';\n    ctx.textBaseline = 'middle';\n    ctx.fillText(deg + '°', lx, ly);\n  }\n  ctx.textAlign    = 'left';\n  ctx.textBaseline = 'alphabetic';\n\n  // Sweep gradient (fan)\n  const sweepRad = (sweepAngle - 90) * Math.PI / 180;\n  const fanSpan  = Math.PI / 6;   // 30° fan\n  const fan = ctx.createConicalGradient\n    ? null  // fallback below\n    : null;\n\n  // Draw sweep as a filled arc sector\n  for (let i = 20; i >= 0; i--) {\n    const alpha = (i / 20) * 0.18;\n    ctx.beginPath();\n    ctx.moveTo(cx, cy);\n    ctx.arc(cx, cy, R, sweepRad - (fanSpan * i / 20), sweepRad);\n    ctx.closePath();\n    ctx.fillStyle = `rgba(0,229,255,${alpha})`;\n    ctx.fill();\n  }\n\n  // Sweep line\n  ctx.beginPath();\n  ctx.moveTo(cx, cy);\n  ctx.lineTo(\n    cx + Math.cos(sweepRad) * R,\n    cy + Math.sin(sweepRad) * R\n  );\n  ctx.strokeStyle = 'rgba(0,229,255,0.85)';\n  ctx.lineWidth = 2;\n  ctx.shadowColor  = '#00e5ff';\n  ctx.shadowBlur   = 8;\n  ctx.stroke();\n  ctx.shadowBlur = 0;\n\n  // Detection dots (with trail fade)\n  dots.forEach((dot, i) => {\n    const age    = (dots.length - i) / dots.length;\n    const alpha  = Math.max(0.05, 1 - age * 0.85);\n    const dotRad = (sweepAngle - 90) * Math.PI / 180;  // reuse sweep var\n\n    // Convert angle → radians (0° = top)\n    const rad = (dot.angle - 90) * Math.PI / 180;\n    // Map distance to pixel radius\n    const pr  = Math.min(dot.dist / MAX_DIST_CM, 1) * R;\n    const dx  = cx + Math.cos(rad) * pr;\n    const dy  = cy + Math.sin(rad) * pr;\n\n    const color =\n      dot.severity === 'danger'  ? `rgba(255,34,68,${alpha})`  :\n      dot.severity === 'warning' ? `rgba(255,204,0,${alpha})`  :\n                                   `rgba(0,255,136,${alpha})`;\n\n    ctx.beginPath();\n    ctx.arc(dx, dy, 4, 0, Math.PI * 2);\n    ctx.fillStyle = color;\n    if (i === dots.length - 1) {\n      // Latest dot glows\n      ctx.shadowColor = dot.severity === 'danger' ? '#ff2244' :\n                        dot.severity === 'warning' ? '#ffcc00' : '#00ff88';\n      ctx.shadowBlur  = 16;\n    }\n    ctx.fill();\n    ctx.shadowBlur = 0;\n  });\n\n  // Centre dot\n  ctx.beginPath();\n  ctx.arc(cx, cy, 5, 0, Math.PI * 2);\n  ctx.fillStyle = '#00e5ff';\n  ctx.shadowColor = '#00e5ff';\n  ctx.shadowBlur  = 12;\n  ctx.fill();\n  ctx.shadowBlur = 0;\n\n  // Outer ring\n  ctx.beginPath();\n  ctx.arc(cx, cy, R, 0, Math.PI * 2);\n  ctx.strokeStyle = 'rgba(0,229,255,0.35)';\n  ctx.lineWidth   = 2;\n  ctx.stroke();\n}\n\n// Init\nresize();\n    </script>\n</body>\n\n</html>",
+        "output": "str",
+        "x": 1040,
+        "y": 440,
+        "wires": [
+            [
+                "6281f56532a69be0"
+            ]
+        ]
+    },
+    {
+        "id": "6281f56532a69be0",
+        "type": "http response",
+        "z": "0552da364158d2f1",
+        "name": "",
+        "statusCode": "",
+        "headers": {},
+        "x": 1230,
+        "y": 400,
+        "wires": []
+    },
+    {
+        "id": "686709e288becc0f",
+        "type": "http in",
+        "z": "0552da364158d2f1",
+        "name": "",
+        "url": "/radar",
+        "method": "get",
+        "upload": false,
+        "skipBodyParsing": false,
+        "swaggerDoc": "",
+        "x": 860,
+        "y": 400,
+        "wires": [
+            [
+                "c6d25dc8cee4be40"
+            ]
+        ]
+    },
+    {
+        "id": "f9a1b2012e942bda",
+        "type": "websocket out",
+        "z": "0552da364158d2f1",
+        "name": "",
+        "server": "5e5b08bbd5386315",
+        "client": "",
+        "x": 520,
+        "y": 620,
+        "wires": []
+    },
+    {
+        "id": "3ae186ce608cc127",
+        "type": "influxdb out",
+        "z": "0552da364158d2f1",
+        "influxdb": "cca3b1c385101f01",
+        "name": "",
+        "measurement": "sensor_readings",
+        "precision": "",
+        "retentionPolicy": "",
+        "database": "database",
+        "precisionV18FluxV20": "ms",
+        "retentionPolicyV18Flux": "",
+        "org": "organisation",
+        "bucket": "bucket",
+        "x": 610,
+        "y": 280,
+        "wires": []
+    },
+    {
+        "id": "7f212b7b15705804",
+        "type": "influxdb in",
+        "z": "0552da364158d2f1",
+        "influxdb": "cca3b1c385101f01",
+        "name": "",
+        "query": "SELECT * FROM sensor_readings ORDER BY time DESC LIMIT 1",
+        "rawOutput": false,
+        "precision": "",
+        "retentionPolicy": "",
+        "org": "organisation",
+        "x": 540,
+        "y": 500,
+        "wires": [
+            [
+                "c4fbf6147aa89e4b"
+            ]
+        ]
+    },
+    {
+        "id": "c5b3ef2ce57ef889",
+        "type": "influxdb in",
+        "z": "0552da364158d2f1",
+        "influxdb": "cca3b1c385101f01",
+        "name": "",
+        "query": "SELECT * FROM sensor_readings ORDER BY time DESC LIMIT 10",
+        "rawOutput": false,
+        "precision": "",
+        "retentionPolicy": "",
+        "org": "organisation",
+        "x": 1160,
+        "y": 500,
+        "wires": [
+            [
+                "7a7d9131ac047e6a"
+            ]
+        ]
+    },
+    {
+        "id": "13b9d68fbd1c8c09",
+        "type": "debug",
+        "z": "0552da364158d2f1",
+        "name": "debug 1",
+        "active": true,
+        "tosidebar": true,
+        "console": false,
+        "tostatus": false,
+        "complete": "payload",
+        "targetType": "msg",
+        "statusVal": "",
+        "statusType": "auto",
+        "x": 480,
+        "y": 200,
+        "wires": []
+    },
+    {
+        "id": "5e5b08bbd5386315",
+        "type": "websocket-listener",
+        "path": "/ws/radar",
+        "wholemsg": "false"
+    },
+    {
+        "id": "cca3b1c385101f01",
+        "type": "influxdb",
+        "hostname": "127.0.0.1",
+        "port": 8086,
+        "protocol": "http",
+        "database": "radar",
+        "name": "",
+        "usetls": false,
+        "tls": "",
+        "influxdbVersion": "1.x",
+        "url": "http://localhost:8086",
+        "timeout": 10,
+        "rejectUnauthorized": true
+    },
+    {
+        "id": "50a8fdca2ffa8327",
+        "type": "global-config",
+        "env": [],
+        "modules": {
+            "node-red-contrib-influxdb": "0.7.0"
+        }
+    }
+]
